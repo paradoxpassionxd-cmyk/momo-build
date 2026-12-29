@@ -1,0 +1,5 @@
+
+Algorithm : SHA256
+Hash      : 51259601C854FC28FB7D2CA449A74EEC69D0B963217FCC6C497C3C68F7A0B108
+Path      : D:\a\momo-build\momo-build\release\MOMO-Cat-Pet-Setup-0.2.0.exe
+
