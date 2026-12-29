@@ -1,7 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use tauri::{
-    image::Image,
     menu::{Menu, MenuItem},
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
     AppHandle, Manager, WindowEvent,
@@ -22,9 +21,6 @@ fn quit_app(app: AppHandle) {
 }
 
 fn main() {
-    let tray_png = include_bytes!("../icons/tray.png");
-    let tray_icon = Image::from_bytes(tray_png).expect("failed to load tray icon");
-
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![show_pet, quit_app])
         .on_window_event(|window, event| {
@@ -34,38 +30,40 @@ fn main() {
                 let _ = window.hide();
             }
         })
-        .setup(move |app| {
+        .setup(|app| {
             if let Some(window) = app.get_webview_window("main") {
                 let _ = window.set_always_on_top(true);
                 let _ = window.set_skip_taskbar(true);
                 let _ = window.show();
             }
 
-            let show = MenuItem::with_id(app, "show", "显示猫猫", true, None::<&str>)?;
-            let quit = MenuItem::with_id(app, "quit", "退出", true, None::<&str>)?;
-            let menu = Menu::with_items(app, &[&show, &quit])?;
+            if let Some(icon) = app.default_window_icon().cloned() {
+                let show = MenuItem::with_id(app, "show", "显示猫猫", true, None::<&str>)?;
+                let quit = MenuItem::with_id(app, "quit", "退出", true, None::<&str>)?;
+                let menu = Menu::with_items(app, &[&show, &quit])?;
 
-            TrayIconBuilder::with_id("momo-tray")
-                .icon(tray_icon.clone())
-                .tooltip("MOMO 猫猫桌宠")
-                .menu(&menu)
-                .show_menu_on_left_click(false)
-                .on_menu_event(|app, event| match event.id().as_ref() {
-                    "show" => show_pet(app.clone()),
-                    "quit" => app.exit(0),
-                    _ => {}
-                })
-                .on_tray_icon_event(|tray, event| {
-                    if let TrayIconEvent::Click {
-                        button: MouseButton::Left,
-                        button_state: MouseButtonState::Up,
-                        ..
-                    } = event
-                    {
-                        show_pet(tray.app_handle().clone());
-                    }
-                })
-                .build(app)?;
+                TrayIconBuilder::with_id("momo-tray")
+                    .icon(icon)
+                    .tooltip("MOMO 猫猫桌宠")
+                    .menu(&menu)
+                    .show_menu_on_left_click(false)
+                    .on_menu_event(|app, event| match event.id().as_ref() {
+                        "show" => show_pet(app.clone()),
+                        "quit" => app.exit(0),
+                        _ => {}
+                    })
+                    .on_tray_icon_event(|tray, event| {
+                        if let TrayIconEvent::Click {
+                            button: MouseButton::Left,
+                            button_state: MouseButtonState::Up,
+                            ..
+                        } = event
+                        {
+                            show_pet(tray.app_handle().clone());
+                        }
+                    })
+                    .build(app)?;
+            }
 
             Ok(())
         })
