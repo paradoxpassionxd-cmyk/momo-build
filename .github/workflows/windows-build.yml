@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths-ignore:
       - 'release/**'
+      - 'public/assets/**'
+      - 'src-tauri/icons/**'
   workflow_dispatch:
 
 permissions:
@@ -21,6 +23,16 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: x86_64-pc-windows-msvc
+      - name: Fetch art assets
+        shell: pwsh
+        run: |
+          $zip = "$env:RUNNER_TEMP\momo-assets.zip"
+          Invoke-WebRequest -Uri "https://aka.doubaocdn.com/s/ZJRaw1MmdK" -OutFile $zip
+          Expand-Archive -Path $zip -DestinationPath "$env:RUNNER_TEMP\momo-assets" -Force
+          New-Item -ItemType Directory -Force public/assets, src-tauri/icons | Out-Null
+          Copy-Item "$env:RUNNER_TEMP\momo-assets\assets\*" public/assets/ -Force
+          Copy-Item "$env:RUNNER_TEMP\momo-assets\icons\*" src-tauri/icons/ -Force
+          Get-ChildItem public/assets, src-tauri/icons | Select-Object Name, Length
       - name: Install frontend dependencies
         run: npm install
       - name: Build NSIS installer
@@ -35,6 +47,6 @@ jobs:
           Get-FileHash "release/MOMO-Cat-Pet-Setup-0.2.0.exe" -Algorithm SHA256 | Format-List
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add release/MOMO-Cat-Pet-Setup-0.2.0.exe
-          git commit -m "build: Windows NSIS installer 0.2.0" || echo "no changes to commit"
+          git add public/assets src-tauri/icons release/MOMO-Cat-Pet-Setup-0.2.0.exe
+          git commit -m "build: assets + Windows NSIS installer 0.2.0" || echo "no changes to commit"
           git push
